@@ -1,6 +1,6 @@
 import argparse
-import json
 import logging
+import sys
 import threading
 import time
 
@@ -8,7 +8,7 @@ import pyautogui
 import pyperclip
 from pynput import mouse
 
-from image_processor import generate_pixel_data
+from image_processor import DEFAULT_COLORS, generate_pixel_data
 from layout import build_cell_positions, group_by_color, load_config
 
 CONFIG_PATH = "config.json"
@@ -23,15 +23,24 @@ LOG_PATH = "draw.log"
 pyautogui.PAUSE = 0
 
 logger = logging.getLogger("draw")
+_logging_configured = False
 
 
 def setup_logging():
+    """コンソール・ファイルへのログ出力を1度だけ設定する。GUIから複数回
+    draw()を呼んでもハンドラが重複登録されないようにする。"""
+    global _logging_configured
+    if _logging_configured:
+        return
+    _logging_configured = True
+
     logger.setLevel(logging.DEBUG)
 
-    console_handler = logging.StreamHandler()
-    console_handler.setLevel(logging.INFO)
-    console_handler.setFormatter(logging.Formatter("%(message)s"))
-    logger.addHandler(console_handler)
+    if sys.stderr is not None:
+        console_handler = logging.StreamHandler()
+        console_handler.setLevel(logging.INFO)
+        console_handler.setFormatter(logging.Formatter("%(message)s"))
+        logger.addHandler(console_handler)
 
     file_handler = logging.FileHandler(LOG_PATH, mode="w", encoding="utf-8")
     file_handler.setLevel(logging.DEBUG)
@@ -76,12 +85,14 @@ def click_pencil_tool(pencil_tool):
     time.sleep(COLOR_CHANGE_INTERVAL)
 
 
-def start_abort_listener():
+def start_abort_listener(abort_event=None):
     """右クリックを検知したら abort_event をセットするリスナーを起動する。
     描画処理は左クリックしか行わないため、右クリックはユーザーからの
-    中止指示として区別できる。
+    中止指示として区別できる。abort_eventを渡すと、GUIの中止ボタンなど
+    他の経路からも同じイベントをセットできる。
     """
-    abort_event = threading.Event()
+    if abort_event is None:
+        abort_event = threading.Event()
 
     def on_click(x, y, button, pressed):
         if pressed and button == mouse.Button.right:
@@ -93,17 +104,18 @@ def start_abort_listener():
     return abort_event, listener
 
 
-def draw(image_path, config_path=CONFIG_PATH):
+def draw(image_path, config_path=CONFIG_PATH, abort_event=None):
     setup_logging()
 
     config = load_config(config_path)
     logger.debug("設定読み込み: %s", config)
 
-    pixel_data = generate_pixel_data(image_path)
+    colors = config.get("colors", DEFAULT_COLORS)
+    pixel_data = generate_pixel_data(image_path, colors=colors)
     positions = build_cell_positions(config)
     groups = group_by_color(pixel_data)
 
-    abort_event, listener = start_abort_listener()
+    abort_event, listener = start_abort_listener(abort_event)
     logger.info("%d 色, %d ピクセルを描画します。右クリックで中止できます。", len(groups), len(pixel_data))
 
     try:

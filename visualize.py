@@ -2,7 +2,7 @@ import argparse
 
 from PIL import Image, ImageDraw
 
-from image_processor import generate_pixel_data
+from image_processor import DEFAULT_COLORS, generate_pixel_data
 from layout import build_cell_positions, group_by_color, load_config
 
 CONFIG_PATH = "config.json"
@@ -14,7 +14,8 @@ MARKER_RADIUS = 8
 
 def build_click_order(image_path, config_path):
     config = load_config(config_path)
-    pixel_data = generate_pixel_data(image_path)
+    colors = config.get("colors", DEFAULT_COLORS)
+    pixel_data = generate_pixel_data(image_path, colors=colors)
     positions = build_cell_positions(config)
     groups = group_by_color(pixel_data)
 
@@ -26,10 +27,12 @@ def build_click_order(image_path, config_path):
 
 
 def render_trajectory(image_path, config_path=CONFIG_PATH, output_path=OUTPUT_PATH):
+    """軌跡画像を書き出し、結果メッセージを返す。描画対象がない場合は
+    ValueErrorを送出する(呼び出し側でCLI表示・GUIダイアログなどに使う)。
+    """
     click_order = build_click_order(image_path, config_path)
     if not click_order:
-        print("描画対象のピクセルがありません。")
-        return
+        raise ValueError("描画対象のピクセルがありません。")
 
     xs = [point[0] for point, _ in click_order]
     ys = [point[1] for point, _ in click_order]
@@ -70,7 +73,7 @@ def render_trajectory(image_path, config_path=CONFIG_PATH, output_path=OUTPUT_PA
     )
 
     canvas.save(output_path)
-    print(f"{len(click_order)} 件のクリック位置を {output_path} に書き出しました。(青=開始点, 赤=終了点)")
+    return f"{len(click_order)} 件のクリック位置を {output_path} に書き出しました。(青=開始点, 赤=終了点)"
 
 
 if __name__ == "__main__":
@@ -79,4 +82,4 @@ if __name__ == "__main__":
     parser.add_argument("--config", default=CONFIG_PATH)
     parser.add_argument("--output", default=OUTPUT_PATH)
     args = parser.parse_args()
-    render_trajectory(args.image_path, args.config, args.output)
+    print(render_trajectory(args.image_path, args.config, args.output))
