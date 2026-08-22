@@ -9,6 +9,8 @@
 - `calibrate.py` — ゲーム画面上のUI座標（HEX入力欄・鉛筆ツール・キャンバスの左上/右下マス）を取得し、`config.json`に保存する
 - `draw.py` — `config.json`と変換したドット絵データを使って、実際にゲーム画面へ自動描画する
 - `visualize.py` — 実際にクリックする座標と順序を画像化する（Pillowのみで動作、WSL上でも実行可能）
+- `gui.py` — 上記すべてをまとめたGUIアプリ（Tkinter、CLI操作不要）
+- `build.bat` — `gui.py`を単一のexeにビルドしZIP化するWindows用スクリプト
 - `requirements.txt` — 依存パッケージ一覧
 
 ## 前提
@@ -22,7 +24,31 @@
 pip install -r requirements.txt
 ```
 
-## 使い方
+## 使い方(GUI、推奨)
+
+CLIを使わず、1つの画面で操作できる。
+
+```
+python gui.py
+```
+
+1. 「画像を選択」で対象画像を選ぶ
+2. 「色数」を設定する（デフォルト32）
+3. キャリブレーション欄の「設定」ボタンを押し、対象ゲーム上の該当箇所（HEX入力欄・鉛筆ツール・キャンバス左上/右下）を順に左クリックする
+4. 「軌跡を確認」でクリック計画を画像化して目視確認する（任意）
+5. 「描画開始」で自動描画を開始する。「中止」ボタン、または右クリックでいつでも中断できる
+
+設定は`config.json`に自動保存されるので、次回起動時も引き継がれる。ログはGUI下部と`draw.log`の両方に出力される。
+
+### 配布用にexe化する(Windows側)
+
+```
+build.bat
+```
+
+`DotPictureGenerator.zip`が生成される。展開して`DotPictureGenerator.exe`を実行すればよく、相手のPCにPythonのインストールは不要。
+
+## CLIでの使い方
 
 ### 1. UIのキャリブレーション（Windows側）
 

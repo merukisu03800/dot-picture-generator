@@ -8,3 +8,9 @@ trajectory.png
 
 # Windows由来のADS付随ファイル
 *:Zone.Identifier*
+
+# PyInstallerのビルド成果物
+build/
+dist/
+*.spec
+DotPictureGenerator.zip
