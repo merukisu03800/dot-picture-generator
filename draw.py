@@ -8,7 +8,7 @@ import pyautogui
 import pyperclip
 from pynput import mouse
 
-from image_processor import generate_pixel_data
+from image_processor import DEFAULT_COLORS, generate_pixel_data
 from layout import build_cell_positions, group_by_color, load_config
 
 CONFIG_PATH = "config.json"
@@ -99,7 +99,8 @@ def draw(image_path, config_path=CONFIG_PATH):
     config = load_config(config_path)
     logger.debug("設定読み込み: %s", config)
 
-    pixel_data = generate_pixel_data(image_path)
+    colors = config.get("colors", DEFAULT_COLORS)
+    pixel_data = generate_pixel_data(image_path, colors=colors)
     positions = build_cell_positions(config)
     groups = group_by_color(pixel_data)
 
