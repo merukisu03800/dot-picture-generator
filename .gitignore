@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+
+# 実行環境固有のキャリブレーション結果・生成物(コミット対象外)
+config.json
+draw.log
+trajectory.png
+
+# Windows由来のADS付随ファイル
+*:Zone.Identifier*
